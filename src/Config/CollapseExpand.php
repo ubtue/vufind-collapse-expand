@@ -3,9 +3,12 @@
 namespace VuFindCollapseExpand\Config;
 
 use Laminas\Http\Header\SetCookie;
+use Laminas\Mvc\Application;
 use Laminas\Session\Container as SessionContainer;
 
 use function array_key_exists;
+use function in_array;
+use function iterator_to_array;
 
 /**
  * Class for storing Collapse and Expand options
@@ -30,16 +33,20 @@ class CollapseExpand
 
     protected $cookie;
 
+    protected ?Application $application;
+
     public function __construct(
         $config,
         SessionContainer $container,
         $response,
-        $cookiedata
+        $cookiedata,
+        ?Application $application = null
     ) {
         $this->config = $config;
         $this->container = $container;
         $this->response = $response;
         $this->cookie = $cookiedata;
+        $this->application = $application;
         $this->restoreFromCookie();
     }
 
@@ -140,6 +147,32 @@ class CollapseExpand
     {
         $conf = $this->getCurrentSettings();
         return $conf['collapse.enabled'];
+    }
+
+    /**
+     * Check if Collapse and Expand may be applied to the current request.
+     *
+     * @return bool
+     */
+    public function isAllowedInSolrSearch(): bool
+    {
+        return $this->isEnabled() && $this->isActive() && $this->isRouteAllowed();
+    }
+
+    /**
+     * Check if a route is allowed to use Collapse and Expand.
+     *
+     * @return bool
+     */
+    public function isRouteAllowed(): bool
+    {
+        $routeMatch = $this->application?->getMvcEvent()?->getRouteMatch();
+        $routeName = $routeMatch?->getMatchedRouteName();
+        $allowedRoutes = $this->config->get('allowedRoutes');
+        if ($allowedRoutes instanceof \Traversable) {
+            $allowedRoutes = iterator_to_array($allowedRoutes, false);
+        }
+        return in_array($routeName, $allowedRoutes, true);
     }
 
     /**
