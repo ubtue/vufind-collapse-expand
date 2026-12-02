@@ -26,6 +26,8 @@ class CollapseExpandFactory implements FactoryInterface
         );
         $response = $container->get('Response');
         $cookie = $container->get('Request')->getCookie();
-        return new CollapseExpand($config, $sesscontainer, $response, $cookie);
+        $application = $container->get('Application');
+
+        return new CollapseExpand($config, $sesscontainer, $response, $cookie, $application);
     }
 }

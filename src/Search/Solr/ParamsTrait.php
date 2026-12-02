@@ -83,8 +83,7 @@ trait ParamsTrait
         // restore grouping settings from cookie
         $this->collapseExpandConfig->restoreFromCookie();
 
-        // check if grouping is enabled in the configuration && by the user in the session (frontend)
-        if ($this->collapseExpandConfig->isEnabled() && $this->collapseExpandConfig->isActive()) {
+        if ($this->collapseExpandConfig->isAllowedInSolrSearch()) {
             $backendParams->add('expand', 'true');
 
             // construct collapse parameters
