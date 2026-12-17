@@ -2,7 +2,6 @@
 
 namespace VuFindCollapseExpand\Config;
 
-use Laminas\Http\Header\SetCookie;
 use Laminas\Session\Container as SessionContainer;
 
 use function array_key_exists;
@@ -28,18 +27,18 @@ class CollapseExpand
 
     protected $response;
 
-    protected $cookie;
+    protected $cookieManager;
 
     public function __construct(
         $config,
         SessionContainer $container,
         $response,
-        $cookiedata
+        $cookieManager
     ) {
         $this->config = $config;
         $this->container = $container;
         $this->response = $response;
-        $this->cookie = $cookiedata;
+        $this->cookieManager = $cookieManager;
         $this->restoreFromCookie();
     }
 
@@ -52,8 +51,8 @@ class CollapseExpand
         $expandConfig = $this->getExpandConfig();
         $configs = $collapseConfig + $expandConfig;
         foreach (array_keys($configs) as $key) {
-            if (isset($this->cookie->{$key})) {
-                $this->container->offsetSet($key, $this->cookie->{$key});
+            if ($this->cookieManager->get($key) !== null) {
+                $this->container->offsetSet($key, $this->cookieManager->get($key));
             }
         }
     }
@@ -69,14 +68,11 @@ class CollapseExpand
 
         foreach (array_keys($post) as $key) {
             if (array_key_exists($key, $params)) {
-                $cookie = new SetCookie(
+                $this->cookieManager->set(
                     $key,
                     $post[$key],
-                    time() + 14 * 24 * 60 * 60,
-                    '/'
+                    time() + 14 * 24 * 60 * 60
                 );
-                $header = $this->response->getHeaders();
-                $header->addHeader($cookie);
                 $this->container->offsetSet($key, $post[$key]);
                 $params[$key] = $post[$key];
             }

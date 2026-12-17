@@ -25,7 +25,7 @@ class CollapseExpandFactory implements FactoryInterface
             $container->get(\VuFind\SessionManager::class)
         );
         $response = $container->get('Response');
-        $cookie = $container->get('Request')->getCookie();
-        return new CollapseExpand($config, $sesscontainer, $response, $cookie);
+        $cookieManager = $container->get('VuFind\CookieManager');
+        return new CollapseExpand($config, $sesscontainer, $response, $cookieManager);
     }
 }
