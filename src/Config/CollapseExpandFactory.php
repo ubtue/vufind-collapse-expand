@@ -3,7 +3,6 @@
 namespace VuFindCollapseExpand\Config;
 
 use Laminas\ServiceManager\Factory\FactoryInterface;
-use Laminas\Session\Container;
 use Psr\Container\ContainerInterface;
 
 /**
@@ -20,12 +19,9 @@ class CollapseExpandFactory implements FactoryInterface
         ?array $options = null
     ) {
         $config = $container->get(\VuFind\Config::class)->get('config')->get('CollapseExpand');
-        $sesscontainer = new Container(
-            'collapseExpandConfig',
-            $container->get(\VuFind\SessionManager::class)
-        );
+        $session = $container->get('ViewHelperManager')->get('session');
         $response = $container->get('Response');
-        $cookie = $container->get('Request')->getCookie();
-        return new CollapseExpand($config, $sesscontainer, $response, $cookie);
+        $cookieManager = $container->get('VuFind\CookieManager');
+        return new CollapseExpand($config, $session, $response, $cookieManager);
     }
 }

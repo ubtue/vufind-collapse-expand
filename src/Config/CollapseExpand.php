@@ -2,10 +2,12 @@
 
 namespace VuFindCollapseExpand\Config;
 
-use Laminas\Http\Header\SetCookie;
-use Laminas\Session\Container as SessionContainer;
+use VuFind\Cookie\CookieManager;
+use VuFind\View\Helper\Root\Session;
 
 use function array_key_exists;
+use function boolval;
+use function intval;
 
 /**
  * Class for storing Collapse and Expand options
@@ -21,25 +23,22 @@ class CollapseExpand
 {
     protected $config;
 
-    /**
-     * @var SessionContainer
-     */
-    protected $container;
+    protected $session;
 
     protected $response;
 
-    protected $cookie;
+    protected $cookieManager;
 
     public function __construct(
         $config,
-        SessionContainer $container,
+        Session $session,
         $response,
-        $cookiedata
+        CookieManager $cookieManager
     ) {
         $this->config = $config;
-        $this->container = $container;
+        $this->session = $session;
         $this->response = $response;
-        $this->cookie = $cookiedata;
+        $this->cookieManager = $cookieManager;
         $this->restoreFromCookie();
     }
 
@@ -52,8 +51,8 @@ class CollapseExpand
         $expandConfig = $this->getExpandConfig();
         $configs = $collapseConfig + $expandConfig;
         foreach (array_keys($configs) as $key) {
-            if (isset($this->cookie->{$key})) {
-                $this->container->offsetSet($key, $this->cookie->{$key});
+            if ($this->cookieManager->get($key) !== null) {
+                $this->session->put($key, boolval($this->cookieManager->get($key)));
             }
         }
     }
@@ -69,15 +68,15 @@ class CollapseExpand
 
         foreach (array_keys($post) as $key) {
             if (array_key_exists($key, $params)) {
-                $cookie = new SetCookie(
+                $this->cookieManager->set(
                     $key,
-                    $post[$key],
-                    time() + 14 * 24 * 60 * 60,
-                    '/'
+                    // cookieManager uses the PHP 'setcookie' function
+                    // which will remove a cookie if boolean 'false' is given
+                    // so we need to cast to/from int
+                    intval($post[$key]),
+                    time() + 14 * 24 * 60 * 60
                 );
-                $header = $this->response->getHeaders();
-                $header->addHeader($cookie);
-                $this->container->offsetSet($key, $post[$key]);
+                $this->session->put($key, $post[$key]);
                 $params[$key] = $post[$key];
             }
         }
@@ -94,8 +93,8 @@ class CollapseExpand
         $collapseConfig = $this->getCurrentSettingsCollapse();
         $expandConfig = $this->getCurrentSettingsExpand();
 
-        if ($this->container->offsetExists('collapse.enabled')) {
-            $params['collapse.enabled'] = $this->container->offsetGet('collapse.enabled');
+        if ($this->session->get('collapse.enabled') !== null) {
+            $params['collapse.enabled'] = $this->session->get('collapse.enabled');
         } else {
             $params['collapse.enabled'] = $this->isEnabled() && $this->isActivatedByDefault();
         }
@@ -113,7 +112,7 @@ class CollapseExpand
         $params = [];
         $collapseConfig = $this->getCollapseConfig();
         foreach ($collapseConfig as $key => $value) {
-            $params[$key] = $this->container->offsetExists($key) ? $this->container->offsetGet($key) : $value;
+            $params[$key] = $this->session->get($key) !== null ? $this->session->get($key) : $value;
         }
         return $params;
     }
@@ -127,7 +126,7 @@ class CollapseExpand
         $params = [];
         $expandConfig = $this->getExpandConfig();
         foreach ($expandConfig as $key => $value) {
-            $params[$key] = $this->container->offsetExists($key) ? $this->container->offsetGet($key) : $value;
+            $params[$key] = $this->session->get($key) !== null ? $this->session->get($key) : $value;
         }
         return $params;
     }
