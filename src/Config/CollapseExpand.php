@@ -3,8 +3,11 @@
 namespace VuFindCollapseExpand\Config;
 
 use Laminas\Session\Container as SessionContainer;
+use VuFind\Cookie\CookieManager;
 
 use function array_key_exists;
+use function boolval;
+use function intval;
 
 /**
  * Class for storing Collapse and Expand options
@@ -33,7 +36,7 @@ class CollapseExpand
         $config,
         SessionContainer $container,
         $response,
-        $cookieManager
+        CookieManager $cookieManager
     ) {
         $this->config = $config;
         $this->container = $container;
@@ -52,7 +55,7 @@ class CollapseExpand
         $configs = $collapseConfig + $expandConfig;
         foreach (array_keys($configs) as $key) {
             if ($this->cookieManager->get($key) !== null) {
-                $this->container->offsetSet($key, $this->cookieManager->get($key));
+                $this->container->offsetSet($key, boolval($this->cookieManager->get($key)));
             }
         }
     }
@@ -70,7 +73,10 @@ class CollapseExpand
             if (array_key_exists($key, $params)) {
                 $this->cookieManager->set(
                     $key,
-                    $post[$key],
+                    // cookieManager uses the PHP 'setcookie' function
+                    // which will remove a cookie if boolean 'false' is given
+                    // so we need to cast to/from int
+                    intval($post[$key]),
                     time() + 14 * 24 * 60 * 60
                 );
                 $this->container->offsetSet($key, $post[$key]);
