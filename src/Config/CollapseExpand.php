@@ -2,8 +2,8 @@
 
 namespace VuFindCollapseExpand\Config;
 
-use Laminas\Session\Container as SessionContainer;
 use VuFind\Cookie\CookieManager;
+use VuFind\View\Helper\Root\Session;
 
 use function array_key_exists;
 use function boolval;
@@ -23,10 +23,7 @@ class CollapseExpand
 {
     protected $config;
 
-    /**
-     * @var SessionContainer
-     */
-    protected $container;
+    protected $session;
 
     protected $response;
 
@@ -34,12 +31,12 @@ class CollapseExpand
 
     public function __construct(
         $config,
-        SessionContainer $container,
+        Session $session,
         $response,
         CookieManager $cookieManager
     ) {
         $this->config = $config;
-        $this->container = $container;
+        $this->session = $session;
         $this->response = $response;
         $this->cookieManager = $cookieManager;
         $this->restoreFromCookie();
@@ -55,7 +52,7 @@ class CollapseExpand
         $configs = $collapseConfig + $expandConfig;
         foreach (array_keys($configs) as $key) {
             if ($this->cookieManager->get($key) !== null) {
-                $this->container->offsetSet($key, boolval($this->cookieManager->get($key)));
+                $this->session->put($key, boolval($this->cookieManager->get($key)));
             }
         }
     }
@@ -79,7 +76,7 @@ class CollapseExpand
                     intval($post[$key]),
                     time() + 14 * 24 * 60 * 60
                 );
-                $this->container->offsetSet($key, $post[$key]);
+                $this->session->put($key, $post[$key]);
                 $params[$key] = $post[$key];
             }
         }
@@ -96,8 +93,8 @@ class CollapseExpand
         $collapseConfig = $this->getCurrentSettingsCollapse();
         $expandConfig = $this->getCurrentSettingsExpand();
 
-        if ($this->container->offsetExists('collapse.enabled')) {
-            $params['collapse.enabled'] = $this->container->offsetGet('collapse.enabled');
+        if ($this->session->get('collapse.enabled') !== null) {
+            $params['collapse.enabled'] = $this->session->get('collapse.enabled');
         } else {
             $params['collapse.enabled'] = $this->isEnabled() && $this->isActivatedByDefault();
         }
@@ -115,7 +112,7 @@ class CollapseExpand
         $params = [];
         $collapseConfig = $this->getCollapseConfig();
         foreach ($collapseConfig as $key => $value) {
-            $params[$key] = $this->container->offsetExists($key) ? $this->container->offsetGet($key) : $value;
+            $params[$key] = $this->session->get($key) !== null ? $this->session->get($key) : $value;
         }
         return $params;
     }
@@ -129,7 +126,7 @@ class CollapseExpand
         $params = [];
         $expandConfig = $this->getExpandConfig();
         foreach ($expandConfig as $key => $value) {
-            $params[$key] = $this->container->offsetExists($key) ? $this->container->offsetGet($key) : $value;
+            $params[$key] = $this->session->get($key) !== null ? $this->session->get($key) : $value;
         }
         return $params;
     }
