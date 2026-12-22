@@ -5,7 +5,6 @@ namespace VuFindCollapseExpand\View\Helper\CollapseExpand;
 use Laminas\View\Helper\AbstractHelper;
 use VuFindCollapseExpand\Config\CollapseExpandConfigAwareInterface;
 use VuFindCollapseExpand\Config\CollapseExpandConfigAwareTrait;
-use VuFindSearch\Backend\Solr\LuceneSyntaxHelper;
 use VuFindSearch\Command\SearchCommand;
 use VuFindSearch\Query\Query;
 
@@ -87,8 +86,7 @@ class CollapseExpand extends AbstractHelper implements CollapseExpandConfigAware
                 $expandField = $expandConfig['expand.field'];
 
                 $keyword = $record->getExpandField($expandField);
-                $syntaxHelper = new LuceneSyntaxHelper();
-                $queryString = $expandField . ':"' . $syntaxHelper->normalizeSearchString($keyword) . '"';
+                $queryString = $expandField . ':"' . str_replace('"', '\"', $keyword) . '"';
                 $query = new Query(
                     $queryString
                 );
